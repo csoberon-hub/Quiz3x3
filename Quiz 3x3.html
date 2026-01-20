@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Examen: Sistemas 3x3 y Determinantes</title>
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --accent: #2980b9;
+            --light: #f5f7fa;
+            --danger: #e74c3c;
+            --success: #27ae60;
+        }
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            line-height: 1.6;
+            background-color: #eef2f3;
+            color: #333;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            max-width: 850px;
+            margin: 0 auto;
+            background: white;
+            padding: 40px;
+            border-radius: 10px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+        }
+        header {
+            border-bottom: 2px solid var(--light);
+            padding-bottom: 20px;
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        h1 { margin: 0; font-size: 1.6rem; color: var(--primary); }
+        h2 { 
+            font-size: 1.3rem; 
+            color: var(--accent); 
+            margin-top: 35px; 
+            background: var(--light);
+            padding: 10px 15px;
+            border-left: 5px solid var(--accent);
+            border-radius: 0 5px 5px 0;
+        }
+        
+        /* Estilos del Temporizador */
+        #timer-box {
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: white;
+            background: var(--primary);
+            padding: 12px 25px;
+            border-radius: 50px;
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 100;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+            transition: background-color 0.3s;
+        }
+        .warning-time { background-color: var(--danger) !important; animation: pulse 1s infinite; }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        .question {
+            margin-bottom: 30px;
+            padding: 20px;
+            border: 1px solid #e1e1e1;
+            border-radius: 8px;
+            background-color: #fff;
+            transition: box-shadow 0.2s;
+        }
+        .question:hover { box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+        
+        .q-title { 
+            font-weight: 600; 
+            font-size: 1.1rem;
+            margin-bottom: 15px; 
+            display: block; 
+            color: var(--primary);
+        }
+        
+        .matrix-box {
+            font-family: 'Courier New', monospace;
+            background: #333;
+            color: #fff;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 15px 0;
+            display: inline-block;
+        }
+
+        .options label {
+            display: block;
+            margin-bottom: 10px;
+            cursor: pointer;
+            padding: 10px;
+            border-radius: 6px;
+            border: 1px solid transparent;
+        }
+        .options label:hover { background-color: var(--light); border-color: #ddd; }
+        input[type="radio"] { margin-right: 12px; transform: scale(1.2); }
+        
+        input[type="number"] { 
+            padding: 10px; 
+            border: 2px solid #ddd; 
+            border-radius: 6px; 
+            width: 120px; 
+            font-size: 1rem;
+        }
+        input[type="number"]:focus { border-color: var(--accent); outline: none; }
+
+        button#submit-btn {
+            display: block;
+            width: 100%;
+            padding: 18px;
+            background: var(--accent);
+            color: white;
+            border: none;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 40px;
+            transition: background 0.3s;
+        }
+        button#submit-btn:hover { background: #2471a3; }
+
+        /* Pantallas de Bloqueo y Resultados */
+        .overlay-screen {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: white;
+            z-index: 2000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            text-align: center;
+        }
+        .hidden { display: none !important; }
+        
+        .result-circle {
+            width: 180px; height: 180px;
+            border-radius: 50%;
+            border: 8px solid var(--accent);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 3rem;
+            font-weight: 800;
+            color: var(--primary);
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+
+<div id="locked-message" class="overlay-screen hidden">
+    <div style="max-width: 500px; padding: 20px;">
+        <h1 style="color: var(--danger); font-size: 3rem; margin-bottom: 10px;">⚠️</h1>
+        <h1>Acceso Restringido</h1>
+        <p>Nuestro sistema indica que ya has realizado este examen anteriormente.</p>
+        <p>Solo se permite un intento por alumno.</p>
+    </div>
+</div>
+
+<div id="result-overlay" class="overlay-screen hidden" style="background: rgba(44, 62, 80, 0.95); color: white;">
+    <div class="result-circle" id="final-score" style="background: white;">-</div>
+    <h2>Examen Completado</h2>
+    <p>Tu calificación ha sido registrada exitosamente.</p>
+    <p style="opacity: 0.7; font-size: 0.9rem;">Código de referencia: <span id="session-id"></span></p>
+</div>
+
+<div id="exam-content">
+    <div id="timer-box">50:00</div>
+
+    <div class="container">
+        <header>
+            <div>
+                <h1>Evaluación: Sistemas de Ecuaciones 3x3</h1>
+                <p>Método de Cramer: Teoría, Modelado y Resolución</p>
+            </div>
+        </header>
+
+        <form id="exam-form">
+            
+            <h2>I. Teoría y Estructura de Cramer (20 Puntos)</h2>
+            
+            <div class="question" id="q1">
+                <span class="q-title">1. ¿Qué sucede si al calcular el Determinante del Sistema ($\Delta s$) el resultado es igual a CERO?</span>
+                <div class="options">
+                    <label><input type="radio" name="q1" value="a"> a) El sistema tiene una solución única y se puede continuar.</label>
+                    <label><input type="radio" name="q1" value="b"> b) El sistema no tiene solución única (es inconsistente o tiene infinitas soluciones).</label>
+                    <label><input type="radio" name="q1" value="c"> c) Significa que todas las variables ($x, y, z$) valen cero.</label>
+                </div>
+            </div>
+
+            <div class="question" id="q2">
+                <span class="q-title">2. Para armar el determinante de la incógnita $y$ ($\Delta y$), ¿qué columna debemos modificar en la matriz original?</span>
+                <div class="options">
+                    <label><input type="radio" name="q2" value="a"> a) Se sustituye la segunda columna (coeficientes de $y$) por los términos independientes.</label>
+                    <label><input type="radio" name="q2" value="b"> b) Se sustituye la primera columna (coeficientes de $x$) por los términos independientes.</label>
+                    <label><input type="radio" name="q2" value="c"> c) Se intercambia la columna de $y$ con la columna de $z$.</label>
+                </div>
+            </div>
+
+            <h2>II. Planteamiento de Problemas 3x3 (40 Puntos)</h2>
+            <p><em>Selecciona el sistema de ecuaciones correcto (3x3) para cada situación. Solo planteamiento.</em></p>
+
+            <div class="question" id="q3">
+                <span class="q-title">3. Problema de Inversión:</span>
+                <p>Se invierten 10 millones en tres sectores: Tecnología ($T$), Bienes Raíces ($B$) y Bonos ($G$).<br>
+                1) La suma total invertida es 10.<br>
+                2) Los retornos son: 10% en $T$, 6% en $B$ y 4% en $G$, sumando una ganancia de 0.72 millones.<br>
+                3) La inversión en Bienes Raíces ($B$) debe ser igual a la suma de Tecnología ($T$) y Bonos ($G$).</p>
+                
+                <div class="options">
+                    <label><input type="radio" name="q3" value="a"> 
+                        $T + B + G = 10$ <br>
+                        $0.10T + 0.06B + 0.04G = 0.72$ <br>
+                        $T + B + G = 0$
+                    </label>
+                    <label><input type="radio" name="q3" value="b"> 
+                        $T + B + G = 10$ <br>
+                        $10T + 6B + 4G = 72$ <br>
+                        $-T + B - G = 0$ (o bien $B = T + G$)
+                    </label>
+                    <label><input type="radio" name="q3" value="c"> 
+                        $T + B - G = 10$ <br>
+                        $0.10T + 0.06B + 0.04G = 0.72$ <br>
+                        $T - B + G = 10$
+                    </label>
+                </div>
+            </div>
+
+            <div class="question" id="q4">
+                <span class="q-title">4. Venta de Boletos:</span>
+                <p>Se vendieron 1000 boletos en total (VIP $v$, Platino $p$, General $g$).<br>
+                1) Total de boletos: $v + p + g = 1000$.<br>
+                2) Recaudación total: $190,000. Precios: VIP $500, Platino $200, General $100.<br>
+                3) Hubo el doble de boletos Generales ($g$) que de VIP ($v$) y Platino ($p$) juntos.</p>
+                
+                <div class="options">
+                    <label><input type="radio" name="q4" value="a"> 
+                        $v + p + g = 1000$ <br>
+                        $500v + 200p + 100g = 190,000$ <br>
+                        $2v + 2p - g = 0$ (Eq: $g = 2(v+p)$)
+                    </label>
+                    <label><input type="radio" name="q4" value="b"> 
+                        $v + p + g = 190,000$ <br>
+                        $500v + 200p + 100g = 1000$ <br>
+                        $v + p - 2g = 0$
+                    </label>
+                    <label><input type="radio" name="q4" value="c"> 
+                        $v + p + g = 1000$ <br>
+                        $5v + 2p + 1g = 1900$ <br>
+                        $g - v - p = 2$
+                    </label>
+                </div>
+            </div>
+
+            <h2>III. Resolución Numérica (40 Puntos)</h2>
+            <p>Resuelve el siguiente sistema (Ejercicio A de clase):</p>
+            
+            <div class="matrix-box">
+                &nbsp;x + y + z = 6<br>
+                &nbsp;x - y + z = 2<br>
+                2x + y - z = 1
+            </div>
+
+            <div class="question" id="q5">
+                <span class="q-title">5. Calcula el valor numérico del <strong>Determinante del Sistema ($\Delta s$)</strong>.</span>
+                <p style="font-size:0.9rem; color:#666;"><em>Consejo: Cuida los signos negativos al multiplicar diagonales secundarias.</em></p>
+                <input type="number" name="q5" placeholder="Tu respuesta">
+            </div>
+
+            <div class="question" id="q6">
+                <span class="q-title">6. ¿Cuál es el valor final de la variable <strong>$y$</strong>?</span>
+                <p style="font-size:0.9rem; color:#666;"><em>Recuerda: $y = \Delta y / \Delta s$.</em></p>
+                <input type="number" name="q6" placeholder="y = ?">
+            </div>
+
+            <button type="button" id="submit-btn" onclick="gradeExam()">ENTREGAR EXAMEN</button>
+        </form>
+    </div>
+</div>
+
+<script>
+    // === CONFIGURACIÓN ===
+    const EXAM_KEY = 'examen_sistemas_3x3_final'; 
+    const DURATION_MINS = 50;
+    
+    // === 1. CONTROL DE ACCESO (LOCALSTORAGE) ===
+    if (localStorage.getItem(EXAM_KEY) === 'done') {
+        document.getElementById('exam-content').classList.add('hidden');
+        document.getElementById('locked-message').classList.remove('hidden');
+    }
+
+    // === 2. TEMPORIZADOR ===
+    let timeLeft = DURATION_MINS * 60;
+    const timerDisplay = document.getElementById('timer-box');
+    
+    const timer = setInterval(() => {
+        if(localStorage.getItem(EXAM_KEY) === 'done') {
+            clearInterval(timer); 
+            return;
+        }
+
+        const m = Math.floor(timeLeft / 60);
+        const s = timeLeft % 60;
+        timerDisplay.textContent = `${m}:${s < 10 ? '0' : ''}${s}`;
+        
+        // Alerta visual últimos 5 min
+        if (timeLeft < 300) timerDisplay.classList.add('warning-time');
+
+        if (timeLeft <= 0) {
+            clearInterval(timer);
+            alert("¡Tiempo terminado! Tu examen se enviará automáticamente.");
+            gradeExam();
+        }
+        timeLeft--;
+    }, 1000);
+
+    // Evitar cierre accidental
+    window.onbeforeunload = function() {
+        if (localStorage.getItem(EXAM_KEY) !== 'done') {
+            return "Si sales ahora, perderás tu progreso.";
+        }
+    };
+
+    // === 3. LÓGICA DE CALIFICACIÓN ===
+    function gradeExam() {
+        // Detener reloj y eventos
+        clearInterval(timer);
+        window.onbeforeunload = null;
+
+        const f = document.getElementById('exam-form');
+        let score = 0;
+
+        // --- RESPUESTAS CORRECTAS ---
+        
+        // P1: Delta=0 -> Sin solución única (b)
+        if(f.q1.value === 'b') score += 10;
+        
+        // P2: Delta Y -> Sustituir col 2 (a)
+        if(f.q2.value === 'a') score += 10;
+        
+        // P3: Inversión -> B = T+G -> -T+B-G=0 (b)
+        if(f.q3.value === 'b') score += 20;
+        
+        // P4: Boletos -> g = 2(v+p) -> 2v+2p-g=0 (a)
+        if(f.q4.value === 'a') score += 20;
+        
+        // P5: Calculo Delta S
+        // Matriz:
+        // 1  1  1
+        // 1 -1  1
+        // 2  1 -1
+        // Diagonales principales: (1)+ (2)+ (1) = 4
+        // Diagonales secundarias: (-2)+ (1)+ (-1) = -2
+        // Delta S = 4 - (-2) = 6
+        if(parseInt(f.q5.value) === 6) score += 20;
+        
+        // P6: Valor de Y
+        // Delta Y: Reemplazar col 2 con (6, 2, 1)
+        // 1  6  1
+        // 1  2  1  = (1)(2)(-1) + (6)(1)(2) + (1)(1)(1) - [ (2)(2)(1) + (1)(1)(1) + (-1)(1)(6) ]
+        // 2  1 -1  = (-2 + 12 + 1) - (4 + 1 - 6)
+        //          = 11 - (-1) = 12
+        // y = Delta Y / Delta S = 12 / 6 = 2
+        if(parseInt(f.q6.value) === 2) score += 20;
+
+        // --- FINALIZAR ---
+        localStorage.setItem(EXAM_KEY, 'done');
+        
+        // Mostrar UI de resultados
+        document.getElementById('exam-content').classList.add('hidden');
+        const resDiv = document.getElementById('result-overlay');
+        resDiv.classList.remove('hidden');
+        resDiv.style.display = 'flex'; // Forzar flex para centrado
+        
+        document.getElementById('final-score').textContent = score;
+        document.getElementById('session-id').textContent = Math.random().toString(36).substring(7).toUpperCase();
+    }
+</script>
+
+</body>
+</html>
